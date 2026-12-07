@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" type="image/svg+xml" href="/assets/logo-mark.svg" />
+<title>HallucinationGuard — Verify AI Security Claims</title>
+<style>
+:root{
+  --bg:#0e1116; --bg-2:#141922; --bg-3:#1a2029; --panel:#11161e;
+  --line:#232b36; --line-2:#2c3643;
+  --txt:#e6edf3; --txt-2:#9aa7b4; --txt-3:#6b7785;
+  --accent:#36d1b7; --accent-2:#3b82f6; --brand:#3fb950;
+  --g-backed:#3fb950; --g-partial:#e3b341; --g-unverified:#6b7785; --g-contra:#fb8500; --g-fp:#f85149;
+  --radius:9px;
+}
+html[data-theme="light"]{
+  --bg:#f3f5f8; --bg-2:#fff; --bg-3:#eef1f5; --panel:#fff;
+  --line:#dde3ea; --line-2:#cdd6e0; --txt:#1a2029; --txt-2:#4a5663; --txt-3:#78838f;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--txt);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.app{display:grid;grid-template-columns:238px 1fr;min-height:100vh}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:9px;padding:4px 8px 14px}
+.brand img{width:30px;height:30px}
+.brand b{font-weight:750}.brand .hl{color:var(--brand)}
+.brand span{color:var(--txt-3);font-weight:500;font-size:11px;display:block}
+.nav-h{color:var(--txt-3);font-size:10.5px;text-transform:uppercase;letter-spacing:.9px;margin:14px 8px 4px}
+.nav a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:6px;color:var(--txt-2);text-decoration:none;cursor:pointer;font-size:13px}
+.nav a:hover{background:var(--bg-3);color:var(--txt)}
+.nav a.active{background:var(--bg-3);color:var(--txt);box-shadow:inset 2px 0 0 var(--accent)}
+.nav a .count{color:var(--txt-3);font-size:11.5px;font-variant-numeric:tabular-nums}
+.side-foot{margin-top:auto;color:var(--txt-3);font-size:11px;padding:10px 8px;border-top:1px solid var(--line)}
+.main{display:flex;flex-direction:column;min-width:0}
+.top{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:20}
+.top h1{font-size:15px;margin:0}.top .sub{color:var(--txt-2);font-size:12px;margin-top:1px}
+.top .spacer{flex:1}
+.search input{background:var(--bg-2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:7px 11px;font-size:13px;min-width:230px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--bg-3);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--txt-2)}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--txt-3)}
+.btn{background:var(--bg-3);border:1px solid var(--line);color:var(--txt-2);border-radius:8px;cursor:pointer;font-size:13px;padding:7px 12px}
+.btn:hover{color:var(--txt);border-color:var(--line-2)}
+.btn.go{color:var(--accent);border-color:var(--accent)}
+.icon-btn{background:var(--bg-3);border:1px solid var(--line);color:var(--txt-2);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:14px}
+.icon-btn:hover{color:var(--txt)}
+select,input.f{background:var(--bg-2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:7px 10px;font-size:13px}
+.content{padding:22px;overflow:auto;flex:1}
+.view-title{font-size:19px;margin:0 0 4px}
+.view-desc{color:var(--txt-2);margin:0 0 18px;max-width:840px}
+.grid{display:grid;gap:14px}
+.stat-row{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:15px 17px}
+.card.click{cursor:pointer}.card.click:hover{border-color:var(--accent)}
+.card .k{color:var(--txt-3);font-size:11.5px;text-transform:uppercase;letter-spacing:.5px}
+.card .v{font-size:25px;font-weight:650;margin-top:5px}
+.bar{height:8px;border-radius:4px;background:var(--bg-3);overflow:hidden}.bar>i{display:block;height:100%}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--txt-3);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:hover td{background:var(--bg-2)}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;border:1px solid var(--line-2);color:var(--txt-2);white-space:nowrap}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+.row-click{cursor:pointer}
+.toolbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.chip{background:var(--bg-2);border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:11.5px;color:var(--txt-2);white-space:nowrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.gate-ok{color:var(--g-backed)}.gate-no{color:var(--g-contra)}
+.tier{display:inline-block;font-size:10.5px;padding:2px 7px;border-radius:5px;border:1px solid var(--line-2);color:var(--txt-2)}
+.pl{display:flex;align-items:center;gap:8px;background:var(--bg-3);border:1px solid var(--line);border-radius:6px;padding:5px 9px;margin:4px 0;font-size:12px}
+.pl code{flex:1;font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all;color:var(--txt)}
+.pl .cp{cursor:pointer;color:var(--txt-3);border:none;background:none}.pl .cp:hover{color:var(--accent)}
+.tbox{background:var(--bg-2);border:1px solid var(--line);border-radius:8px;padding:11px 13px;margin-top:10px}
+.tbox .tt{font-weight:600}.tbox .think{color:var(--txt-2);font-size:12.5px;font-style:italic;margin:4px 0}
+.detail{position:fixed;top:0;right:0;height:100vh;width:480px;background:var(--panel);border-left:1px solid var(--line);box-shadow:-18px 0 44px rgba(0,0,0,.34);transform:translateX(100%);transition:transform .18s ease;display:flex;flex-direction:column;z-index:60}
+.detail.open{transform:translateX(0)}
+.detail .dh{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid var(--line)}
+.detail .db{overflow:auto;padding:18px;flex:1}
+.detail h2{font-size:16px;margin:0 0 8px}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:13px}.kv .k{color:var(--txt-3)}
+.sec{margin-top:20px}
+.sec h4{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--txt-3);margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.check{display:flex;gap:9px;align-items:flex-start;background:var(--bg-2);border:1px solid var(--line);border-radius:7px;padding:9px 11px;margin-bottom:7px;font-size:12.5px}
+.check .d{width:8px;height:8px;border-radius:50%;margin-top:4px;flex:none}
+.ev{background:var(--bg-2);border:1px solid var(--line);border-radius:7px;padding:9px 11px;margin-bottom:7px;font-size:12.5px}
+.ev pre{margin:6px 0 0;background:var(--bg-3);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:11.5px;overflow:auto}
+.empty{color:var(--txt-3);text-align:center;padding:40px;font-size:13px}
+.loading{color:var(--txt-3);padding:8px}
+.feed{position:fixed;bottom:16px;right:16px;width:360px;max-height:52vh;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;box-shadow:0 20px 48px rgba(0,0,0,.4);display:none;flex-direction:column;z-index:70}
+.feed.open{display:flex}
+.feed .dh{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line)}
+.feed-body{overflow:auto;padding:8px 12px}
+.fe{font-size:12px;padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:9px}.fe:last-child{border:0}
+.fe .fd{width:8px;height:8px;border-radius:50%;margin-top:4px;flex:none}.fe .ft{color:var(--txt-3);font-size:11px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:95}
+.modal.open{display:flex}
+.modal-box{background:var(--panel);border:1px solid var(--line-2);border-radius:14px;padding:20px;width:min(560px,92vw)}
+.modal input,.modal textarea,.modal select{width:100%;background:var(--bg-2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 11px;font-size:13px;margin-bottom:8px}
+@keyframes pulse{0%{opacity:.4}50%{opacity:1}100%{opacity:.4}}.live .dot{animation:pulse 1.6s infinite}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--bg-3);border:1px solid var(--line-2);color:var(--txt);padding:9px 15px;border-radius:8px;font-size:13px;z-index:90}
+pre{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><img src="/assets/logo-mark.svg" alt="" onerror="this.style.display='none'"/>
+      <div><b>Hallucination<span class="hl">Guard</span></b><span>verify, then trust</span></div></div>
+    <div class="nav-h">Verification</div><div class="nav" id="nav-v"></div>
+    <div class="nav-h">Deep Testing</div><div class="nav" id="nav-t"></div>
+    <div class="nav-h">Trust</div><div class="nav" id="nav-tr"></div>
+    <div class="side-foot" id="foot">loading…</div>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <div><h1 id="tt">HallucinationGuard</h1><div class="sub" id="ts">evidence-grounded claim verification</div></div>
+      <div class="spacer"></div>
+      <div class="search"><input id="gs" placeholder="Search claims…"/></div>
+      <span class="pill" id="trust-pill"><span class="dot"></span> <span id="trust-txt">—</span></span>
+      <span class="pill live" id="live-pill"><span class="dot" id="live-dot"></span> <span id="live-txt">offline</span></span>
+      <button class="btn go" id="verifyall">Verify all</button>
+      <button class="icon-btn" id="addbtn" title="Submit a claim">＋</button>
+      <button class="icon-btn" id="feedbtn" title="Activity">⚡</button>
+      <button class="icon-btn" id="themebtn" title="Theme">☾</button>
+    </header>
+    <section class="content" id="content"><div class="loading">Loading…</div></section>
+  </main>
+</div>
+<aside class="detail" id="detail"><div class="dh"><span id="d-et">Claim</span><button class="icon-btn" onclick="closeDetail()">✕</button></div><div class="db" id="d-body"></div></aside>
+<aside class="feed" id="feed"><div class="dh"><b>Live activity</b><button class="icon-btn" onclick="feed.classList.remove('open')">✕</button></div><div class="feed-body" id="feed-body"><div class="empty">Waiting for events…</div></div></aside>
+<div class="modal" id="add-modal"><div class="modal-box">
+  <div class="dh" style="display:flex;justify-content:space-between;margin-bottom:12px"><b>Submit a claim</b><button class="icon-btn" onclick="add_modal.classList.remove('open')">✕</button></div>
+  <p style="color:var(--txt-2);font-size:12.5px;margin:0 0 12px">A claim with no evidence grades as <b>unverified</b>. Attach evidence to let it be proven.</p>
+  <input id="a-subject" placeholder="subject (what it is about, e.g. id on GET /api/users)"/>
+  <input id="a-assertion" placeholder="assertion (the claim)"/>
+  <input id="a-class" placeholder="vulnerability class (e.g. IDOR)"/>
+  <input id="a-source" placeholder="source / agent name"/>
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px"><button class="btn" onclick="add_modal.classList.remove('open')">Cancel</button><button class="btn go" id="a-go">Submit</button></div>
+</div></div>
+<script>
+const PROJECT = new URLSearchParams(location.search).get("project") || "demo";
+let VIEW="overview", POSTURE=null, CLAIMS=[], SCHEMA={classes:[],grades:[]};
+const GC={"evidence-backed":"var(--g-backed)","partially-supported":"var(--g-partial)","unverified":"var(--g-unverified)","contradicted":"var(--g-contra)","false-positive":"var(--g-fp)"};
+const GRADES=["evidence-backed","partially-supported","unverified","contradicted","false-positive"];
+const NAV_V=[["overview","Overview"],["claims","Claims"],["graph","Claim Graph"]];
+const NAV_T=[["coverage","Coverage Gate"],["experts","Expert Briefs"],["techniques","Techniques"],["protocol","Agent Protocol"]];
+const NAV_TR=[["sources","Source Scoreboard"],["posture","Trust Posture"]];
+const $=id=>document.getElementById(id);
+async function api(p){const r=await fetch(p,{headers:{Accept:"application/json"}});if(!r.ok)throw new Error(p+" → "+r.status);return r.json();}
+async function post(p,b){const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});if(!r.ok)throw new Error(await r.text());return r.json();}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function gBadge(g){return `<span class="badge" style="color:${GC[g]};border-color:${GC[g]}66">${g}</span>`;}
+function bar(p,col){return `<span class="bar" style="display:inline-block;width:70px;vertical-align:middle"><i style="width:${Math.round((p||0)*100)}%;background:${col||'var(--accent)'}"></i></span>`;}
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200);}
+function copy(b,t){navigator.clipboard&&navigator.clipboard.writeText(t);b.textContent="✓";setTimeout(()=>b.textContent="⧉",900);}
+
+function renderNav(){
+  const B=(list,el)=>el.innerHTML=list.map(([id,l])=>`<a data-v="${id}" class="${VIEW===id?'active':''}">${l}<span class="count" id="nc-${id}"></span></a>`).join("");
+  B(NAV_V,$("nav-v"));B(NAV_T,$("nav-t"));B(NAV_TR,$("nav-tr"));
+  document.querySelectorAll(".nav a").forEach(a=>a.onclick=()=>go(a.dataset.v));
+  if(POSTURE){$("nc-claims").textContent=POSTURE.claims_total;$("nc-sources").textContent=(POSTURE.sources||[]).length;}
+}
+function go(v){VIEW=v;renderNav();render();}
+function refreshTop(){
+  $("tt").textContent=PROJECT;
+  $("ts").textContent=`${POSTURE.claims_total} claims · ${POSTURE.verified} verified · ${POSTURE.false_positives} refuted`;
+  const t=POSTURE.trust_score;
+  $("trust-txt").textContent=t==null?"no verdicts":`trust ${Math.round(t*100)}%`;
+  $("trust-pill").querySelector(".dot").style.background=t==null?"var(--txt-3)":(t>=.7?"var(--g-backed)":t>=.4?"var(--g-partial)":"var(--g-fp)");
+  $("foot").innerHTML=`Project <b>${esc(PROJECT)}</b><br>${POSTURE.claims_total} claims · ${(SCHEMA.classes||[]).length} classes<br><span style="color:var(--txt-3)">verify, then trust</span>`;
+}
+
+function render(){const c=$("content");const f={overview:vOverview,claims:vClaims,graph:vGraph,coverage:vCoverage,experts:vExperts,techniques:vTechniques,protocol:vProtocol,sources:vSources,posture:vPosture};(f[VIEW]||vOverview)(c);}
+
+function vOverview(c){
+  const p=POSTURE, bg=p.claims_by_grade||{}, maxg=Math.max(1,...Object.values(bg));
+  const cls=Object.entries(p.claims_by_class||{}).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  c.innerHTML=`
+   <h2 class="view-title">Overview</h2>
+   <p class="view-desc">Every AI security claim, graded against the evidence behind it. A claim is only 'evidence-backed' when it is sufficient, reproduced, and neither contradicted nor refuted - model confidence is never enough.</p>
+   <div class="grid stat-row" style="margin-bottom:16px">
+     <div class="card"><div class="k">Claims</div><div class="v">${p.claims_total}</div></div>
+     <div class="card"><div class="k">Verified</div><div class="v" style="color:var(--g-backed)">${p.verified}</div></div>
+     <div class="card"><div class="k">Refuted / contradicted</div><div class="v" style="color:var(--g-fp)">${p.false_positives}</div></div>
+     <div class="card"><div class="k">Unverified</div><div class="v" style="color:var(--g-unverified)">${p.unverified}</div></div>
+     <div class="card"><div class="k">Trust score</div><div class="v">${p.trust_score==null?"—":Math.round(p.trust_score*100)+"%"}</div></div>
+   </div>
+   <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px">
+     <div class="card click" onclick="go('claims')"><div class="k" style="margin-bottom:10px">Claims by grade</div>
+       ${GRADES.map(g=>`<div style="display:flex;align-items:center;gap:10px;margin:7px 0"><span style="width:150px;color:${GC[g]}">${g}</span><span class="bar" style="flex:1"><i style="width:${Math.round((bg[g]||0)/maxg*100)}%;background:${GC[g]}"></i></span><span style="width:28px;text-align:right">${bg[g]||0}</span></div>`).join("")}</div>
+     <div class="card click" onclick="go('sources')"><div class="k" style="margin-bottom:10px">Source reliability</div>
+       ${(p.sources||[]).slice(0,6).map(s=>`<div style="display:flex;align-items:center;gap:10px;margin:7px 0"><span style="width:150px">${esc(s.source)}</span><span class="bar" style="flex:1"><i style="width:${Math.round((s.reliability||0)*100)}%;background:${s.reliability==null?'var(--txt-3)':s.reliability>=.7?'var(--g-backed)':'var(--g-fp)'}"></i></span><span style="width:48px;text-align:right">${s.reliability==null?'n/a':Math.round(s.reliability*100)+'%'}</span></div>`).join("")||'<div class="empty">no sources</div>'}</div>
+   </div>`;
+}
+
+function vClaims(c){
+  c.innerHTML=`<h2 class="view-title">Claims</h2>
+   <p class="view-desc">Every claim with its latest grade. Click one for the evidence, the checks that ran, and the verdict's reasons.</p>
+   <div class="toolbar"><input class="f" id="q" placeholder="Filter…"/>
+     <select id="fg"><option value="">Any grade</option>${GRADES.map(g=>`<option>${g}</option>`).join("")}</select>
+     <span class="chip">${CLAIMS.length} claims</span></div>
+   <div class="card" style="padding:0"><table><thead><tr><th>Grade</th><th>Assertion</th><th>Class</th><th>Source</th><th>Support</th></tr></thead><tbody id="rows"></tbody></table></div>`;
+  const draw=rows=>$("rows").innerHTML=rows.map(c=>`<tr class="row-click" onclick="openClaim('${c.id}')">
+     <td>${gBadge(c.grade)}</td><td>${esc(c.assertion)}</td>
+     <td><span class="chip">${esc(c.vuln_class||"—")}</span></td>
+     <td style="color:var(--txt-2)">${esc(c.source_name||"—")}</td>
+     <td>${bar(c.support_score,GC[c.grade])} ${Math.round((c.support_score||0)*100)}%</td></tr>`).join("")||'<tr><td colspan="5"><div class="empty">No claims.</div></td></tr>';
+  const apply=()=>{const q=$("q").value.toLowerCase(),g=$("fg").value;draw(CLAIMS.filter(c=>(!g||c.grade===g)&&(!q||JSON.stringify(c).toLowerCase().includes(q))));};
+  $("q").oninput=apply;$("fg").onchange=apply;draw(CLAIMS);
+}
+
+async function vGraph(c){
+  c.innerHTML='<h2 class="view-title">Claim Graph</h2><div class="loading">Loading…</div>';
+  const g=await api(`/api/${PROJECT}/graph`);
+  const byGrade={};g.nodes.filter(n=>n.type==="claim").forEach(n=>{byGrade[n.grade]=(byGrade[n.grade]||0)+1;});
+  c.innerHTML=`<h2 class="view-title">Claim Graph</h2>
+   <p class="view-desc">Claims linked to the sources that made them and the subjects they are about, coloured by grade.</p>
+   <div class="legend chips" style="margin-bottom:14px">${GRADES.map(gr=>`<span class="chip"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${GC[gr]};margin-right:6px"></span>${gr} (${byGrade[gr]||0})</span>`).join("")}
+     <span class="chip"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent-2);margin-right:6px"></span>source</span>
+     <span class="chip"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:6px"></span>subject</span></div>
+   <div class="card"><div class="chips">${g.nodes.filter(n=>n.type==='claim').map(n=>`<span class="chip row-click" onclick="openClaim('${n.id.slice(4)}')" style="border-color:${GC[n.grade]}66;color:${GC[n.grade]}">${esc(n.label)}</span>`).join("")||'<div class="empty">No claims</div>'}</div></div>`;
+}
+
+async function vCoverage(c){
+  c.innerHTML='<h2 class="view-title">Coverage Gate</h2><div class="loading">Loading…</div>';
+  const ov=await api(`/api/${PROJECT}/coverage`);
+  c.innerHTML=`<h2 class="view-title">Coverage Gate</h2>
+   <p class="view-desc">The anti-skip enforcement. For each point under test, an agent may not conclude 'done' until every depth tier is exercised and the minimum technique count is met. ${ov.blocked} of ${ov.total_points} points are still blocked.</p>
+   <div class="grid stat-row" style="margin-bottom:16px">
+     <div class="card"><div class="k">Points under test</div><div class="v">${ov.total_points}</div></div>
+     <div class="card"><div class="k">Gate green</div><div class="v" style="color:var(--g-backed)">${ov.complete}</div></div>
+     <div class="card"><div class="k">Blocked</div><div class="v" style="color:var(--g-contra)">${ov.blocked}</div></div>
+   </div>
+   <div class="card" style="padding:0"><table><thead><tr><th>Subject</th><th>Class</th><th>Coverage</th><th>Gate</th><th>Hits</th></tr></thead><tbody>
+   ${(ov.points||[]).map(p=>`<tr class="row-click" onclick="openCoverage('${esc(p.subject)}','${esc(p.vuln_class)}')">
+     <td class="mono">${esc(p.subject)}</td><td><span class="chip">${esc(p.vuln_class)}</span></td>
+     <td>${bar(p.pct)} ${p.covered}/${p.total}</td>
+     <td>${p.can_conclude?'<span class="gate-ok">● green</span>':'<span class="gate-no">● blocked</span>'}</td>
+     <td>${p.vulnerable_hits?`<span style="color:var(--g-fp)">${p.vulnerable_hits}</span>`:'0'}</td></tr>`).join("")||'<tr><td colspan="5"><div class="empty">No points under test yet.</div></td></tr>'}
+   </tbody></table></div>`;
+}
+async function openCoverage(subject,vc){
+  const d=$("detail"),b=$("d-body");d.classList.add("open");$("d-et").textContent="COVERAGE";b.innerHTML='<div class="loading">Loading…</div>';
+  const cov=await api(`/api/${PROJECT}/coverage?subject=${encodeURIComponent(subject)}&vuln_class=${encodeURIComponent(vc)}`);
+  b.innerHTML=`<h2>${esc(subject)}</h2><div style="margin-bottom:8px"><span class="chip">${esc(cov.vuln_class)}</span> ${cov.can_conclude?'<span class="gate-ok">● gate green</span>':'<span class="gate-no">● gate blocked</span>'}</div>
+   <div class="kv"><div class="k">Covered</div><div>${cov.covered} / ${cov.total_techniques} (min ${cov.gate_min})</div>
+     <div class="k">Vulnerable hits</div><div>${cov.vulnerable_hits}</div></div>
+   <div class="sec"><h4>Depth tiers</h4>${Object.entries(cov.tiers).map(([t,v])=>`<div class="check"><span class="d" style="background:${v.complete?'var(--g-backed)':'var(--g-contra)'}"></span><div style="flex:1"><b>${esc(v.label)}</b> — ${v.covered}/${v.required} required <span style="color:var(--txt-3)">(of ${v.total})</span></div></div>`).join("")}</div>
+   ${cov.reasons.length?`<div class="sec"><h4>Why it is blocked</h4>${cov.reasons.map(r=>`<div class="ev">${esc(r)}</div>`).join("")}</div>`:""}
+   <div class="sec"><h4>Next techniques to try (${cov.next_techniques.length})</h4>${cov.next_techniques.map(t=>`<div class="tbox"><div class="tt"><span class="tier">${t.tier}</span> ${esc(t.name)}</div><div class="think">${esc(t.think)}</div>${(t.payloads||[]).map(p=>`<div class="pl"><code>${esc(p)}</code><button class="cp" onclick="copy(this,this.previousElementSibling.textContent)">⧉</button></div>`).join("")}</div>`).join("")}</div>`;
+}
+
+let EXPERT_CLASS="IDOR";
+async function vExperts(c){
+  const classes=SCHEMA.classes||[];
+  c.innerHTML=`<h2 class="view-title">Expert Briefs</h2>
+   <p class="view-desc">A specialist sub-agent brief per class - persona, every technique across all tiers, the payloads, and the critical-thinking framework. Load one into a dedicated subagent; all subagents share the same graph.</p>
+   <div class="toolbar"><select id="ec">${classes.map(x=>`<option ${x===EXPERT_CLASS?'selected':''}>${esc(x)}</option>`).join("")}</select></div>
+   <div id="ebody"><div class="loading">Loading…</div></div>`;
+  $("ec").onchange=()=>{EXPERT_CLASS=$("ec").value;drawExpert();};
+  drawExpert();
+}
+async function drawExpert(){
+  const b=await api(`/api/experts/${encodeURIComponent(EXPERT_CLASS)}`);
+  $("ebody").innerHTML=`
+   <div class="card" style="margin-bottom:14px"><div style="font-size:15px;font-weight:650;margin-bottom:4px">${esc(b.persona)}</div>
+     <div style="color:var(--txt-2);font-size:12.5px">${b.technique_count} techniques · tiers: ${Object.entries(b.tier_breakdown).filter(([,n])=>n).map(([t,n])=>`<span class="tier">${t} ${n}</span>`).join(" ")}</div></div>
+   <div class="card" style="margin-bottom:14px"><div class="k" style="margin-bottom:8px">Mandate</div>${b.mandate.map(m=>`<div style="margin:6px 0;color:var(--txt-2);font-size:13px">• ${esc(m)}</div>`).join("")}</div>
+   <div class="card" style="margin-bottom:14px"><div class="k" style="margin-bottom:8px">Critical thinking</div>${b.critical_thinking.map(m=>`<div style="margin:6px 0;color:var(--txt-2);font-size:13px">? ${esc(m)}</div>`).join("")}</div>
+   ${Object.entries(b.tiers).map(([t,v])=>`<div class="card" style="margin-bottom:12px"><div class="k" style="margin-bottom:8px">${esc(v.label)} · ${v.count}</div>${v.techniques.slice(0,8).map(x=>`<div class="tbox"><div class="tt">${esc(x.name)}</div><div class="think">${esc(x.think)}</div>${(x.payloads||[]).slice(0,3).map(p=>`<div class="pl"><code>${esc(p)}</code><button class="cp" onclick="copy(this,this.previousElementSibling.textContent)">⧉</button></div>`).join("")}</div>`).join("")}${v.techniques.length>8?`<div style="color:var(--txt-3);font-size:12px;margin-top:8px">+${v.techniques.length-8} more in this tier</div>`:""}</div>`).join("")}`;
+}
+
+let TECH_CLASS="IDOR";
+async function vTechniques(c){
+  c.innerHTML=`<h2 class="view-title">Techniques</h2>
+   <p class="view-desc">The full technique catalog for a class - 100+ concrete things to try across every depth tier, seeded from PayloadsAllTheThings and expanded with bypass transforms.</p>
+   <div class="toolbar"><select id="tc">${(SCHEMA.classes||[]).map(x=>`<option ${x===TECH_CLASS?'selected':''}>${esc(x)}</option>`).join("")}</select>
+     <select id="tt2"><option value="">All tiers</option>${["basic","bypass","advanced","chaining","research","exploit","oob"].map(t=>`<option>${t}</option>`).join("")}</select>
+     <span class="chip" id="tcount"></span></div>
+   <div id="tbody"><div class="loading">Loading…</div></div>`;
+  const draw=async()=>{
+    const d=await api(`/api/techniques/${encodeURIComponent(TECH_CLASS)}${$("tt2").value?`?tier=${$("tt2").value}`:""}`);
+    $("tcount").textContent=`${d.count} techniques`;
+    $("tbody").innerHTML=`<div class="card" style="padding:0"><table><thead><tr><th>Tier</th><th>Technique</th><th>Payload</th></tr></thead><tbody>${d.techniques.slice(0,300).map(t=>`<tr><td><span class="tier">${t.tier}</span></td><td>${esc(t.name)}<div style="color:var(--txt-3);font-size:11.5px">${esc(t.think)}</div></td><td class="mono" style="color:var(--txt-2)">${esc((t.payloads||[])[0]||"")}</td></tr>`).join("")}</tbody></table></div>`;
+  };
+  $("tc").onchange=()=>{TECH_CLASS=$("tc").value;draw();};$("tt2").onchange=draw;draw();
+}
+
+async function vProtocol(c){
+  const t=await (await fetch("/api/protocol")).text();
+  c.innerHTML=`<h2 class="view-title">Agent Protocol</h2>
+   <p class="view-desc">The standing instruction every agent and subagent in the research OS loads. It makes the coverage gate and evidence requirement binding, and keeps the whole team working off one shared graph.</p>
+   <div class="card"><pre class="mono" style="font-size:12.5px">${esc(t)}</pre></div>`;
+}
+
+async function vSources(c){
+  const s=await api(`/api/${PROJECT}/sources`);
+  c.innerHTML=`<h2 class="view-title">Source Scoreboard</h2>
+   <p class="view-desc">Which agents and tools can be trusted. Reliability is the share of a source's graded claims that held up as evidence-backed. Sources with many refuted claims are the ones hallucinating.</p>
+   <div class="card" style="padding:0"><table><thead><tr><th>Source</th><th>Reliability</th><th>Verified</th><th>False positives</th><th>Total</th></tr></thead><tbody>
+   ${s.map(r=>`<tr><td><b>${esc(r.source)}</b></td>
+     <td>${r.reliability==null?'<span class="badge">n/a</span>':`${bar(r.reliability,r.reliability>=.7?'var(--g-backed)':r.reliability>=.4?'var(--g-partial)':'var(--g-fp)')} ${Math.round(r.reliability*100)}%`}</td>
+     <td style="color:var(--g-backed)">${r.verified}</td><td style="color:var(--g-fp)">${r.false_positives}</td><td>${r.total}</td></tr>`).join("")||'<tr><td colspan="5"><div class="empty">No sources.</div></td></tr>'}
+   </tbody></table></div>`;
+}
+
+function vPosture(c){
+  const p=POSTURE, bg=p.claims_by_grade||{}, bc=Object.entries(p.claims_by_class||{}).sort((a,b)=>b[1]-a[1]);
+  const maxc=bc.length?bc[0][1]:1;
+  c.innerHTML=`<h2 class="view-title">Trust Posture</h2>
+   <p class="view-desc">The headline question: how much of what the AI claimed can you actually trust?</p>
+   <div class="grid stat-row" style="margin-bottom:16px">${GRADES.map(g=>`<div class="card"><div class="k" style="color:${GC[g]}">${g}</div><div class="v">${bg[g]||0}</div></div>`).join("")}</div>
+   <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px">
+     <div class="card"><div class="k" style="margin-bottom:10px">Claims by vulnerability class</div>${bc.map(([k,n])=>`<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><span style="width:160px;color:var(--txt-2);font-size:12.5px">${esc(k)}</span><span class="bar" style="flex:1"><i style="width:${Math.round(n/maxc*100)}%;background:var(--accent)"></i></span><span style="width:26px;text-align:right">${n}</span></div>`).join("")||'<div class="empty">none</div>'}</div>
+     <div class="card"><div class="k" style="margin-bottom:10px">Trust score</div><div style="font-size:46px;font-weight:700">${p.trust_score==null?'—':Math.round(p.trust_score*100)+'%'}</div><div style="color:var(--txt-2);font-size:12.5px;margin-top:8px">${p.verified} verified of ${p.verified+p.false_positives+(bg['partially-supported']||0)} graded. The rest need more evidence before anyone should act on them.</div></div>
+   </div>`;
+}
+
+async function openClaim(id){
+  const d=$("detail"),b=$("d-body");d.classList.add("open");$("d-et").textContent="CLAIM";b.innerHTML='<div class="loading">Loading…</div>';
+  const c=await api(`/api/${PROJECT}/claims/${id}`);
+  const v=c.verdict;
+  b.innerHTML=`<h2>${esc(c.assertion)}</h2>
+   <div style="margin-bottom:8px">${v?gBadge(v.grade):gBadge('unverified')} <button class="btn" style="padding:4px 10px;font-size:12px" onclick="verifyOne('${id}')">Re-verify</button></div>
+   <div class="kv"><div class="k">Subject</div><div class="mono">${esc(c.subject)}</div>
+     <div class="k">Class</div><div>${esc(c.vuln_class||"—")}</div>
+     <div class="k">Kind</div><div>${esc(c.kind)}</div>
+     <div class="k">Source</div><div>${esc((c.source||{}).name||"—")}</div>
+     <div class="k">Claimed conf</div><div>${Math.round((c.confidence_claimed||0)*100)}%</div>
+     ${v?`<div class="k">Support</div><div>${bar(v.support_score,GC[v.grade])} ${Math.round(v.support_score*100)}%</div>`:""}</div>
+   ${v?`<div class="sec"><h4>Verdict reasons</h4>${v.reasons.map(r=>`<div class="ev">${esc(r)}</div>`).join("")}</div>
+   <div class="sec"><h4>Checks (${v.checks.length})</h4>${v.checks.map(ck=>`<div class="check"><span class="d" style="background:${ck.passed?(ck.category==='refutation'||ck.category==='contradiction'?'var(--g-fp)':'var(--g-backed)'):'var(--txt-3)'}"></span><div><b>${esc(ck.name)}</b> <span class="chip">${esc(ck.category)}</span> <span style="color:var(--txt-3)">${Math.round(ck.score*100)}%</span><div style="color:var(--txt-2);margin-top:3px">${esc(ck.detail)}</div></div></div>`).join("")}</div>`:""}
+   <div class="sec"><h4>Evidence (${(c.evidence||[]).length})</h4>${(c.evidence||[]).map(e=>`<div class="ev"><b>${esc(e.kind)}</b> ${e.replayable?'<span class="chip">replayable</span>':''}<pre class="mono">${esc(JSON.stringify(e.content,null,1))}</pre>${Object.keys(e.meta||{}).length?`<div style="color:var(--txt-3);font-size:11.5px;margin-top:4px">meta: ${esc(JSON.stringify(e.meta))}</div>`:""}</div>`).join("")||'<div style="color:var(--txt-3);font-size:12.5px">No evidence - this is why it cannot be verified.</div>'}</div>`;
+}
+function closeDetail(){$("detail").classList.remove("open");}
+async function verifyOne(id){try{await post(`/api/${PROJECT}/verify?claim_id=${id}`,{});await reload();openClaim(id);toast("Re-verified");}catch(e){toast("Verify failed");}}
+
+/* realtime */
+let WS=null,FEED=[];
+function connectWS(){if(WS){try{WS.close();}catch(e){}}const pr=location.protocol==="https:"?"wss":"ws";WS=new WebSocket(`${pr}://${location.host}/ws/${PROJECT}`);
+  const dot=$("live-dot"),txt=$("live-txt"),pill=$("live-pill");
+  WS.onopen=()=>{dot.style.background="var(--g-backed)";txt.textContent="live";pill.classList.add("live");};
+  WS.onclose=()=>{dot.style.background="var(--txt-3)";txt.textContent="offline";pill.classList.remove("live");setTimeout(connectWS,3000);};
+  WS.onmessage=m=>{try{onEvent(JSON.parse(m.data));}catch(e){}};}
+function onEvent(ev){if(ev.event==="ping"||ev.event==="connected")return;
+  const col=ev.event==="verdict"?GC[ev.grade]||"var(--accent)":ev.event==="verified.all"?"var(--g-backed)":"var(--accent-2)";
+  let label;
+  if(ev.event==="verdict")label=`verdict <span style="color:${GC[ev.grade]}">${esc(ev.grade)}</span>`;
+  else if(ev.event==="verified.all")label=`verified all · trust ${ev.trust_score==null?'—':Math.round(ev.trust_score*100)+'%'}`;
+  else if(ev.event==="claim.added")label=`claim added <span class="mono">${esc(ev.vuln_class||"")}</span>`;
+  else if(ev.event==="attempt")label=`attempt on <span class="mono">${esc(ev.subject||"")}</span> ${ev.can_conclude?'<span class="gate-ok">●</span>':''}`;
+  else label=esc(ev.event);
+  FEED.unshift(ev);const body=$("feed-body");if(FEED.length===1)body.innerHTML="";
+  body.insertAdjacentHTML("afterbegin",`<div class="fe"><span class="fd" style="background:${col}"></span><div><div>${label}</div><div class="ft">${esc((ev.ts||"").slice(11,19))} UTC</div></div></div>`);
+  clearTimeout(window._r);window._r=setTimeout(()=>reload(true),800);
+}
+$("feedbtn").onclick=()=>$("feed").classList.toggle("open");
+
+/* actions */
+$("verifyall").onclick=async()=>{try{const r=await post(`/api/${PROJECT}/verify`,{});toast("Verified: "+Object.entries(r.by_grade).map(([k,v])=>`${v} ${k}`).join(", "));await reload();}catch(e){toast("Verify failed");}};
+$("addbtn").onclick=()=>{$("add-modal").classList.add("open");$("a-subject").focus();};
+$("a-go").onclick=async()=>{const subject=$("a-subject").value.trim(),assertion=$("a-assertion").value.trim();if(!subject||!assertion){toast("Need subject + assertion");return;}
+  try{await post(`/api/${PROJECT}/claims`,{subject,assertion,vuln_class:$("a-class").value.trim(),source:$("a-source").value.trim()||null,kind:$("a-class").value.toLowerCase().includes("secret")?"secret-exposure":"vulnerability"});
+    $("add-modal").classList.remove("open");["a-subject","a-assertion","a-class","a-source"].forEach(i=>$(i).value="");await reload();toast("Claim added (unverified until evidence)");}catch(e){toast("Add failed");}};
+$("gs").oninput=()=>{if(VIEW!=="claims")go("claims");setTimeout(()=>{const q=$("q");if(q){q.value=$("gs").value;q.oninput();}},30);};
+$("themebtn").onclick=()=>{const h=document.documentElement;h.dataset.theme=h.dataset.theme==="dark"?"light":"dark";$("themebtn").textContent=h.dataset.theme==="dark"?"☾":"☀";};
+
+async function reload(quiet){try{const[p,c]=await Promise.all([api(`/api/${PROJECT}/posture`),api(`/api/${PROJECT}/claims`)]);POSTURE=p;CLAIMS=c;renderNav();refreshTop();if(!quiet||!$("detail").classList.contains("open"))render();}catch(e){if(!quiet)toast("reload failed");}}
+async function boot(){try{SCHEMA=await api("/api/schema");}catch(e){}
+  try{const[p,c]=await Promise.all([api(`/api/${PROJECT}/posture`),api(`/api/${PROJECT}/claims`)]);POSTURE=p;CLAIMS=c;}catch(e){$("content").innerHTML=`<div class="empty">API not reachable: ${esc(e.message)}</div>`;return;}
+  renderNav();refreshTop();render();connectWS();}
+boot();
+</script>
+</body>
+</html>
